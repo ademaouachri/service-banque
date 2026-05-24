@@ -6,7 +6,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-
 @Service
 public class BankServiceImpl implements BankService {
 
@@ -15,6 +14,10 @@ public class BankServiceImpl implements BankService {
 
     @Override
     public BankTransaction processPayment(BankTransaction tx) {
+        // نضمنو إنو التاريخ يتسجل حتى لو ما بعثناش من Postman
+        if (tx.getPaymentDate() == null) {
+            tx.setPaymentDate(LocalDateTime.now());
+        }
         return bankRepo.save(tx);
     }
 
@@ -23,10 +26,18 @@ public class BankServiceImpl implements BankService {
         return bankRepo.existsByCliAndAmount(cli, amount);
     }
 
-    // تطبيق الميثود الجديدة
     @Override
     public Double getTotalPaidByCli(String cli) {
         Double total = bankRepo.sumAmountByCli(cli);
         return (total != null) ? total : 0.0;
+    }
+
+    // الميثود الجديدة اللي تضمن ديما فمة تاريخ
+    public LocalDateTime getLastPaymentDate(String cli) {
+        // نعيطو للميثود اللي زدناها في الـ Repository
+        LocalDateTime lastDate = bankRepo.findLastPaymentDateByCli(cli);
+
+        // لو ملقاش تاريخ (null)، يرجع تاريخ توة
+        return (lastDate != null) ? lastDate : LocalDateTime.now();
     }
 }
